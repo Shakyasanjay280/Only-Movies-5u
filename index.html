@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+   <title>Movies 5U - Stream Ultimate</title>
+   <script src="https://cdn.tailwindcss.com"></script>
+   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+   <style>
+       @import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;800;900&display=swap');
+       
+       :root { --primary: #e50914; --bg: #000; --card-bg: #111; --text: #fff; --nav-bg: rgba(10,10,10,0.98); --border: rgba(255,255,255,0.05); }
+       .light-mode { --bg: #f3f4f6; --card-bg: #ffffff; --text: #111; --nav-bg: rgba(255,255,255,0.98); --border: rgba(0,0,0,0.1); }
+
+       body { background: var(--bg); color: var(--text); font-family: 'Urbanist', sans-serif; overflow-x: hidden; padding-bottom: 110px; transition: 0.3s; margin: 0; }
+       
+       #splash { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+       .logo-anim { font-size: 45px; font-weight: 900; color: var(--primary); animation: pulse 1.5s infinite; font-style: italic; text-transform: uppercase; }
+       @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+       #blockScreen { position: fixed; inset: 0; background: #000; z-index: 20000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+
+       #mainGrid, #searchGrid, #historyGrid { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); padding: 12px; }
+       .movie-card { border-radius: 12px; overflow: hidden; position: relative; background: var(--card-bg); border: 1px solid var(--border); transition: transform 0.2s; }
+       .movie-card:active { transform: scale(0.95); }
+       .poster-box { aspect-ratio: 2/3; position: relative; width: 100%; overflow: hidden; border-radius: 12px; cursor: pointer; }
+       
+       /* Click Animation */
+       .poster-box::after {
+           content: '';
+           position: absolute;
+           top: 50%;
+           left: 50%;
+           width: 0;
+           height: 0;
+           background: radial-gradient(circle, rgba(229,9,20,0.6) 0%, transparent 70%);
+           border-radius: 50%;
+           transform: translate(-50%, -50%);
+           opacity: 0;
+           pointer-events: none;
+           transition: all 0.6s ease-out;
+       }
+       .poster-box.clicked::after {
+           width: 300%;
+           height: 300%;
+           opacity: 1;
+           animation: clickRipple 0.6s ease-out forwards;
+       }
+       @keyframes clickRipple {
+           0% { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+           100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+       }
+       
+       /* Poster Shine Effect */
+       .poster-box::before {
+           content: '';
+           position: absolute;
+           top: -50%;
+           left: -50%;
+           width: 200%;
+           height: 200%;
+           background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+           transform: rotate(45deg) translateX(-100%);
+           transition: transform 0.6s;
+           z-index: 10;
+           pointer-events: none;
+       }
+       .movie-card:hover .poster-box::before {
+           transform: rotate(45deg) translateX(100%);
+       }
+       
+       .a-badge { position: absolute; top: 6px; left: 6px; background: #ffc107; color: #000; font-size: 7px; padding: 2px 6px; border-radius: 3px; font-weight: 900; z-index: 30; text-transform: uppercase; }
+       .q-badge { position: absolute; top: 6px; right: 6px; background: var(--primary); color: #fff; font-size: 7px; padding: 2px 6px; border-radius: 3px; font-weight: 900; z-index: 30; }
+       .vip-badge { position: absolute; top: 25px; right: 6px; background: linear-gradient(45deg, #ffd700, #ff8c00); color: #000; padding: 1px 6px; border-radius: 3px; font-size: 6px; font-weight: 900; z-index: 40; }
+       
+       .heart-btn { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,0.7); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 50; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); }
+       .heart-btn.active { background: #e50914; }
+       .progress-bar { position: absolute; bottom: 0; left: 0; height: 3px; background: #e50914; z-index: 40; }
+
+       /* Audio Languages Styles */
+       .audio-languages {
+           display: flex;
+           flex-wrap: wrap;
+           gap: 4px;
+           margin-top: 6px;
+           padding: 0 2px;
+       }
+       .audio-tag {
+           background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+           border: 1px solid rgba(229, 9, 20, 0.3);
+           color: #fff;
+           font-size: 7px;
+           padding: 3px 6px;
+           border-radius: 4px;
+           font-weight: 800;
+           text-transform: uppercase;
+           letter-spacing: 0.5px;
+           box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+       }
+       .audio-tag.primary {
+           background: linear-gradient(135deg, #e50914 0%, #b20710 100%);
+           border-color: #e50914;
+           box-shadow: 0 2px 8px rgba(229, 9, 20, 0.4);
+       }
+
+       .cat-chip { flex: 0 0 auto; padding: 10px 20px; border-radius: 50px; font-size: 11px; font-weight: 900; cursor: pointer; border: none; color: #fff; text-transform: uppercase; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.3); position: relative; overflow: hidden; }
+       .cat-chip::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transition: 0.5s; }
+       .cat-chip:hover::before { left: 100%; }
+       .cat-chip.active { transform: scale(1.05); box-shadow: 0 0 20px rgba(255,255,255,0.5); }
+       
+       .cat-all { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+       .cat-bollywood { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+       .cat-hollywood { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+       .cat-south { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+       .cat-action { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+       .cat-comedy { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+       .cat-horror { background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); }
+       .cat-scifi { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+       .cat-webseries { background: linear-gradient(135deg, #5ee7df 0%, #b490ca 100%); color: #333; }
+       .cat-netflix { background: linear-gradient(135deg, #e50914 0%, #b20710 100%); }
+       .cat-prime { background: linear-gradient(135deg, #00a8e1 0%, #0077b6 100%); }
+       .cat-apple { background: linear-gradient(135deg, #555555 0%, #000000 100%); }
+       .cat-hotstar { background: linear-gradient(135deg, #1f80e0 0%, #0d5cb6 100%); }
+       .cat-sony { background: linear-gradient(135deg, #f5c518 0%, #e6a700 100%); color: #000; }
+       .cat-jio { background: linear-gradient(135deg, #e60000 0%, #b30000 100%); }
+       .cat-zee5 { background: linear-gradient(135deg, #823c96 0%, #5a287d 100%); }
+       .cat-gujarati { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #333; }
+       .cat-tamil { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); color: #333; }
+       .cat-telugu { background: linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%); color: #333; }
+       .cat-marathi { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); color: #333; }
+       .cat-animation { background: linear-gradient(135deg, #ff8177 0%, #ff867a 100%); }
+       .cat-cartoon { background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); color: #333; }
+       
+       .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--nav-bg); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 15px 0 35px; z-index: 5000; }
+       .nav-item { color: #555; font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; transition: 0.3s; }
+       .nav-item.active { color: var(--primary); transform: scale(1.1); }
+       
+       .play-btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 16px; font-weight: 900; text-transform: uppercase; font-size: 13px; color: #fff; margin-bottom: 12px; transition: 0.3s; border: none; cursor: pointer; width: 100%; }
+       .play-btn:active { transform: scale(0.95); }
+       .q-480 { background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%); box-shadow: 0 4px 15px rgba(0, 114, 255, 0.4); }
+       .q-720h { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4); }
+       .q-720 { background: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%); box-shadow: 0 4px 15px rgba(142, 45, 226, 0.4); }
+       .q-1080h { background: linear-gradient(135deg, #f12711 0%, #f5af19 100%); box-shadow: 0 4px 15px rgba(241, 39, 17, 0.4); }
+       .q-1080 { background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%); box-shadow: 0 4px 15px rgba(238, 9, 121, 0.4); }
+       .q-4k { background: linear-gradient(135deg, #834d9b 0%, #d04ed6 100%); box-shadow: 0 4px 15px rgba(131, 77, 155, 0.4); }
+
+       .page-view { position: fixed; inset: 0; background: var(--bg); z-index: 4000; display: none; overflow-y: auto; }
+       .page-view.active { display: block; }
+       
+       .notif-dot { position: absolute; top: 0; right: 0; width: 8px; height: 8px; background: var(--primary); border-radius: 50%; border: 1.5px solid var(--bg); }
+       
+       #updateBox, #notifPanel, #reqModal, #langModal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
+       
+       .how-to-btn { background: linear-gradient(90deg, #0072ff 0%, #00c6ff 100%); color: #fff; padding: 12px 24px; border-radius: 50px; font-size: 11px; font-weight: 900; text-transform: uppercase; animation: pulse-blue 2s infinite; display: inline-flex; align-items: center; }
+       @keyframes pulse-blue { 0% { box-shadow: 0 0 0 0 rgba(0, 114, 255, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(0, 114, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 114, 255, 0); } }
+       
+       .playerjet-banner { 
+           background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); 
+           border: 1px solid rgba(255, 255, 255, 0.1);
+           border-radius: 20px; 
+           padding: 20px; 
+           margin: 15px 12px; 
+           display: flex; 
+           align-items: center; 
+           justify-content: space-between; 
+           position: relative;
+           overflow: hidden;
+           box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+       }
+       .playerjet-banner::before {
+           content: '';
+           position: absolute;
+           top: -50%;
+           right: -20%;
+           width: 200px;
+           height: 200px;
+           background: radial-gradient(circle, rgba(59, 130, 246, 0.3) 0%, transparent 70%);
+           border-radius: 50%;
+           animation: float 6s ease-in-out infinite;
+       }
+       @keyframes float {
+           0%, 100% { transform: translateY(0px); }
+           50% { transform: translateY(-20px); }
+       }
+       .playerjet-banner .content {
+           position: relative;
+           z-index: 2;
+       }
+       .playerjet-banner .logo-icon {
+           font-size: 40px;
+           color: #3b82f6;
+           margin-bottom: 8px;
+           display: inline-block;
+       }
+       .playerjet-banner h4 {
+           font-size: 18px;
+           font-weight: 900;
+           margin-bottom: 4px;
+           text-transform: uppercase;
+           letter-spacing: 1px;
+       }
+       .playerjet-banner p {
+           font-size: 11px;
+           color: #94a3b8;
+           font-weight: 600;
+       }
+       .playerjet-banner .download-btn {
+           background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+           color: white;
+           padding: 12px 24px;
+           border-radius: 12px;
+           font-weight: 900;
+           font-size: 11px;
+           text-transform: uppercase;
+           border: none;
+           cursor: pointer;
+           position: relative;
+           z-index: 2;
+           transition: all 0.3s;
+           box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+       }
+       .playerjet-banner .download-btn:hover {
+           transform: translateY(-2px);
+           box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+       }
+       
+       .lang-btn { position: fixed; top: 20px; right: 70px; z-index: 41; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 20px; font-size: 10px; font-weight: 800; cursor: pointer; border: 1px solid var(--border); color: #fff; }
+       
+       .ep-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+       
+       .search-recommend { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-top: 10px; border: 1px solid var(--border); }
+       
+       .social-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; border-radius: 12px; font-weight: 900; font-size: 13px; color: #fff; text-transform: uppercase; cursor: pointer; transition: 0.3s; text-decoration: none; }
+       .social-btn:active { transform: scale(0.95); }
+       .btn-tg { background: linear-gradient(135deg, #0088cc 0%, #00a8e6 100%); }
+       .btn-ig { background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%); }
+       
+       .filter-dropdown { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--text); outline: none; width: 100%; }
+       
+       .no-scrollbar::-webkit-scrollbar { display: none; }
+       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+       /* All Categories Grid Section */
+       .categories-section {
+           margin: 20px 12px;
+       }
+       .section-title {
+           font-size: 14px;
+           font-weight: 900;
+           text-transform: uppercase;
+           letter-spacing: 2px;
+           margin-bottom: 15px;
+           display: flex;
+           align-items: center;
+           gap: 10px;
+       }
+       .section-title::before {
+           content: '';
+           width: 4px;
+           height: 20px;
+           background: var(--primary);
+           border-radius: 2px;
+       }
+       .categories-grid {
+           display: grid;
+           grid-template-columns: repeat(4, 1fr);
+           gap: 12px;
+       }
+       .category-icon-btn {
+           background: var(--card-bg);
+           border: 1px solid var(--border);
+           border-radius: 16px;
+           padding: 15px 8px;
+           display: flex;
+           flex-direction: column;
+           align-items: center;
+           gap: 8px;
+           cursor: pointer;
+           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+           position: relative;
+           overflow: hidden;
+       }
+       .category-icon-btn::before {
+           content: '';
+           position: absolute;
+           top: 0;
+           left: 0;
+           right: 0;
+           height: 3px;
+           background: linear-gradient(90deg, var(--primary), #ff6b6b);
+           transform: scaleX(0);
+           transition: transform 0.3s;
+       }
+       .category-icon-btn:hover::before,
+       .category-icon-btn.active::before {
+           transform: scaleX(1);
+       }
+       .category-icon-btn:active {
+           transform: scale(0.95);
+       }
+       .category-icon-btn.active {
+           background: rgba(229, 9, 20, 0.1);
+           border-color: var(--primary);
+           box-shadow: 0 0 20px rgba(229, 9, 20, 0.2);
+       }
+       .cat-icon {
+           width: 40px;
+           height: 40px;
+           border-radius: 12px;
+           display: flex;
+           align-items: center;
+           justify-content: center;
+           font-size: 20px;
+           transition: transform 0.3s;
+       }
+       .category-icon-btn:hover .cat-icon {
+           transform: scale(1.1) rotate(5deg);
+       }
+       .cat-label {
+           font-size: 9px;
+           font-weight: 800;
+           text-transform: uppercase;
+           text-align: center;
+           line-height: 1.2;
+       }
+       
+       /* Category Specific Icons */
+       .icon-all { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+       .icon-bollywood { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+       .icon-hollywood { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+       .icon-south { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: #000; }
+       .icon-action { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: #000; }
+       .icon-comedy { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+       .icon-horror { background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); color: white; }
+       .icon-scifi { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); color: white; }
+       .icon-webseries { background: linear-gradient(135deg, #5ee7df 0%, #b490ca 100%); color: #333; }
+       .icon-netflix { background: linear-gradient(135deg, #e50914 0%, #b20710 100%); color: white; }
+       .icon-prime { background: linear-gradient(135deg, #00a8e1 0%, #0077b6 100%); color: white; }
+       .icon-hotstar { background: linear-gradient(135deg, #1f80e0 0%, #0d5cb6 100%); color: white; }
+       .icon-jio { background: linear-gradient(135deg, #e60000 0%, #b30000 100%); color: white; }
+       .icon-sony { background: linear-gradient(135deg, #f5c518 0%, #e6a700 100%); color: #000; }
+       .icon-zee5 { background: linear-gradient(135deg, #823c96 0%, #5a287d 100%); color: white; }
+       .icon-gujarati { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #333; }
+       .icon-tamil { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); color: #333; }
+       .icon-telugu { background: linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%); color: #333; }
+       .icon-marathi { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); color: #333; }
+       .icon-animation { background: linear-gradient(135deg, #ff8177 0%, #ff867a 100%); color: white; }
+       .icon-cartoon { background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); color: #333; }
+       .icon-apple { background: linear-gradient(135deg, #555555 0%, #000000 100%); color: white; }
+
+       /* App Update Button Styles */
+       .update-check-btn {
+           background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+           border: 2px solid rgba(255,255,255,0.1);
+           border-radius: 16px;
+           padding: 16px;
+           display: flex;
+           align-items: center;
+           justify-content: space-between;
+           cursor: pointer;
+           transition: all 0.3s;
+           position: relative;
+           overflow: hidden;
+       }
+       .update-check-btn::before {
+           content: '';
+           position: absolute;
+           top: 0;
+           left: -100%;
+           width: 100%;
+           height: 100%;
+           background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+           transition: 0.5s;
+       }
+       .update-check-btn:hover::before {
+           left: 100%;
+       }
+       .update-check-btn.has-update {
+           border-color: #e50914;
+           animation: border-blink 1.5s infinite;
+       }
+       @keyframes border-blink {
+           0%, 100% { border-color: #e50914; box-shadow: 0 0 5px rgba(229, 9, 20, 0.5); }
+           50% { border-color: #ff6b6b; box-shadow: 0 0 20px rgba(229, 9, 20, 0.8); }
+       }
+       .update-icon {
+           width: 45px;
+           height: 45px;
+           background: linear-gradient(135deg, #e50914 0%, #b20710 100%);
+           border-radius: 12px;
+           display: flex;
+           align-items: center;
+           justify-content: center;
+           font-size: 20px;
+           color: white;
+       }
+       .update-check-btn.has-update .update-icon {
+           animation: icon-pulse 1.5s infinite;
+       }
+       @keyframes icon-pulse {
+           0%, 100% { transform: scale(1); }
+           50% { transform: scale(1.1); }
+       }
+       .update-text {
+           flex: 1;
+           margin-left: 12px;
+           text-align: left;
+       }
+       .update-text h4 {
+           font-size: 13px;
+           font-weight: 900;
+           text-transform: uppercase;
+           margin-bottom: 2px;
+       }
+       .update-text p {
+           font-size: 10px;
+           color: #888;
+           font-weight: 600;
+       }
+       .update-arrow {
+           color: #666;
+           font-size: 14px;
+       }
+       .update-check-btn.has-update .update-arrow {
+           color: #e50914;
+           animation: arrow-bounce 1s infinite;
+       }
+       @keyframes arrow-bounce {
+           0%, 100% { transform: translateX(0); }
+           50% { transform: translateX(5px); }
+       }
+       .version-badge {
+           position: absolute;
+           top: -8px;
+           right: -8px;
+           background: #e50914;
+           color: white;
+           font-size: 9px;
+           font-weight: 900;
+           padding: 2px 6px;
+           border-radius: 10px;
+           border: 2px solid var(--bg);
+       }
+   </style>
+</head>
+<body class="no-scrollbar">
+
+   <div id="langModal" onclick="this.style.display='none'">
+       <div class="bg-zinc-900 w-full max-w-sm rounded-[30px] p-6 border border-white/10" onclick="event.stopPropagation()">
+           <h3 class="text-white font-black uppercase italic mb-6 text-center text-xl" data-hi="भाषा चुनें" data-en="Select Language">Select Language</h3>
+           <button onclick="setLanguage('hi')" class="w-full bg-red-600 p-4 rounded-2xl font-black uppercase mb-3 text-white text-lg">हिंदी (Hindi)</button>
+           <button onclick="setLanguage('en')" class="w-full bg-zinc-800 p-4 rounded-2xl font-black uppercase text-white text-lg">English</button>
+       </div>
+   </div>
+
+   <div id="blockScreen">
+       <i class="fa fa-user-lock text-7xl text-red-600 mb-6"></i>
+       <h1 class="text-3xl font-black text-white uppercase" data-hi="बैन" data-en="Banned">Banned</h1>
+       <p class="text-gray-500 mt-4 text-sm px-10" data-hi="आपका अकाउंट ब्लॉक कर दिया गया है।" data-en="Your account has been blocked.">Your account has been blocked.</p>
+       <a id="blockContact" href="#" class="mt-8 bg-red-600 px-10 py-4 rounded-2xl font-black uppercase text-sm text-white">Contact Admin</a>
+   </div>
+
+   <div id="splash"><h1 class="logo-anim">Movies 5U</h1></div>
+
+   <div id="notifPanel" onclick="this.style.display='none'">
+       <div class="bg-zinc-900 w-full max-w-sm rounded-[30px] p-6 border border-white/10" onclick="event.stopPropagation()">
+           <h3 class="text-white font-black uppercase italic mb-4 flex justify-between">
+               <span data-hi="सूचनाएं" data-en="Notifications">Notifications</span>
+               <i class="fa fa-times text-gray-500" onclick="document.getElementById('notifPanel').style.display='none'"></i>
+           </h3>
+           <div id="notifList" class="space-y-3 max-h-96 overflow-y-auto pr-2 no-scrollbar"></div>
+       </div>
+   </div>
+
+   <div class="lang-btn" onclick="document.getElementById('langModal').style.display='flex'">
+       <i class="fa fa-globe mr-1"></i> <span id="langText">EN</span>
+   </div>
+
+   <nav id="mainHeader" class="fixed top-0 w-full z-40 bg-gradient-to-b from-black/90 to-transparent p-5 flex justify-between items-center transition-all">
+       <h1 class="text-2xl font-black italic text-red-600 uppercase tracking-tighter">Movies 5U</h1>
+       <div class="flex gap-5 items-center">
+           <i id="theme-btn" class="fa fa-circle-half-stroke text-white text-xl cursor-pointer" onclick="toggleTheme()"></i>
+           <div class="relative cursor-pointer" onclick="document.getElementById('notifPanel').style.display='flex'">
+               <i class="fa fa-bell text-white text-xl"></i>
+               <span id="nDot" class="notif-dot hidden"></span>
+           </div>
+       </div>
+   </nav>
+
+   <!-- HOME PAGE -->
+   <div id="page-home" class="page-sec">
+       <div id="heroBox" class="h-[55vh] relative bg-zinc-900"></div>
+       
+       <div id="continueSection" class="hidden px-4 mt-6">
+           <div class="flex justify-between items-center mb-3">
+               <h3 class="text-[12px] font-black text-blue-500 italic uppercase tracking-widest" data-hi="जारी रखें" data-en="Continue Watching">Continue Watching</h3>
+           </div>
+           <div id="continueGrid" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+       </div>
+
+       <!-- Fixed Playerjet Banner -->
+       <div class="playerjet-banner">
+           <div class="content">
+               <i class="fa fa-play-circle logo-icon"></i>
+               <h4 data-hi="प्लेयरजेट ऐप" data-en="PlayerJet App">PlayerJet App</h4>
+               <p data-hi="बेहतरीन स्ट्रीमिंग अनुभव के लिए" data-en="For the best streaming experience">For the best streaming experience</p>
+           </div>
+           <button class="download-btn" onclick="downloadPlayerjet()" data-hi="डाउनलोड करें" data-en="Download Now">
+               <i class="fa fa-download mr-2"></i> Download
+           </button>
+       </div>
+
+       <div id="watchlistSection" class="hidden px-4 mt-6">
+           <h3 class="text-[12px] font-black text-red-500 italic mb-3 uppercase tracking-widest" data-hi="मेरी लिस्ट" data-en="My List">My List ❤️</h3>
+           <div id="watchlistGrid" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+       </div>
+
+       <div class="px-4 mt-6 flex justify-center">
+           <a id="howHome" href="#" target="_blank" class="how-to-btn"><i class="fa fa-play-circle mr-2"></i> <span data-hi="कैसे देखें?" data-en="How to Watch?">How to Watch?</span></a>
+       </div>
+
+       <!-- All Categories Icon Grid Section -->
+       <div class="categories-section" id="categoriesSection">
+           <h2 class="section-title" data-hi="सभी श्रेणियां" data-en="All Categories">All Categories</h2>
+           <div class="categories-grid" id="categoriesGrid">
+               <div class="category-icon-btn active" onclick="filterByCategory('All', this)">
+                   <div class="cat-icon icon-all"><i class="fa fa-th-large"></i></div>
+                   <span class="cat-label" data-hi="सभी" data-en="All">All</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Bollywood', this)">
+                   <div class="cat-icon icon-bollywood"><i class="fa fa-film"></i></div>
+                   <span class="cat-label">Bollywood</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Hollywood', this)">
+                   <div class="cat-icon icon-hollywood"><i class="fa fa-video"></i></div>
+                   <span class="cat-label">Hollywood</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('South Hindi', this)">
+                   <div class="cat-icon icon-south"><i class="fa fa-language"></i></div>
+                   <span class="cat-label" data-hi="साउथ" data-en="South">South</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Action', this)">
+                   <div class="cat-icon icon-action"><i class="fa fa-fire"></i></div>
+                   <span class="cat-label">Action</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Comedy', this)">
+                   <div class="cat-icon icon-comedy"><i class="fa fa-laugh-beam"></i></div>
+                   <span class="cat-label">Comedy</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Horror', this)">
+                   <div class="cat-icon icon-horror"><i class="fa fa-ghost"></i></div>
+                   <span class="cat-label">Horror</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Sci fi', this)">
+                   <div class="cat-icon icon-scifi"><i class="fa fa-rocket"></i></div>
+                   <span class="cat-label">Sci-Fi</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Webseries', this)">
+                   <div class="cat-icon icon-webseries"><i class="fa fa-tv"></i></div>
+                   <span class="cat-label" data-hi="वेब सीरीज" data-en="Web Series">Web Series</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Netflix', this)">
+                   <div class="cat-icon icon-netflix">N</div>
+                   <span class="cat-label">Netflix</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Amazon Prime', this)">
+                   <div class="cat-icon icon-prime">P</div>
+                   <span class="cat-label">Prime</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Disney Hotstar', this)">
+                   <div class="cat-icon icon-hotstar">H</div>
+                   <span class="cat-label">Hotstar</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Jio Cinema', this)">
+                   <div class="cat-icon icon-jio">J</div>
+                   <span class="cat-label">JioCinema</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Sony live', this)">
+                   <div class="cat-icon icon-sony">S</div>
+                   <span class="cat-label">SonyLiv</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Zee5', this)">
+                   <div class="cat-icon icon-zee5">Z</div>
+                   <span class="cat-label">Zee5</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Gujarati', this)">
+                   <div class="cat-icon icon-gujarati"><i class="fa fa-map-marker-alt"></i></div>
+                   <span class="cat-label">Gujarati</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Tamil', this)">
+                   <div class="cat-icon icon-tamil"><i class="fa fa-language"></i></div>
+                   <span class="cat-label">Tamil</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Telugu', this)">
+                   <div class="cat-icon icon-telugu"><i class="fa fa-language"></i></div>
+                   <span class="cat-label">Telugu</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Marathi', this)">
+                   <div class="cat-icon icon-marathi"><i class="fa fa-map-marker-alt"></i></div>
+                   <span class="cat-label">Marathi</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Animation Movie', this)">
+                   <div class="cat-icon icon-animation"><i class="fa fa-magic"></i></div>
+                   <span class="cat-label" data-hi="एनीमेशन" data-en="Animation">Animation</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Cartoon', this)">
+                   <div class="cat-icon icon-cartoon"><i class="fa fa-smile"></i></div>
+                   <span class="cat-label">Cartoon</span>
+               </div>
+               <div class="category-icon-btn" onclick="filterByCategory('Apple tv', this)">
+                   <div class="cat-icon icon-apple"><i class="fa fa-apple"></i></div>
+                   <span class="cat-label">Apple TV</span>
+               </div>
+           </div>
+       </div>
+
+       <div class="px-4 mt-6 mb-4">
+           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2" id="catList" style="display: none;">
+               <!-- Hidden old category chips -->
+               <div class="cat-chip cat-all active" onclick="filterCat('All', this)" data-hi="सभी" data-en="All">All</div>
+               <div class="cat-chip cat-bollywood" onclick="filterCat('Bollywood', this)">Bollywood</div>
+               <div class="cat-chip cat-hollywood" onclick="filterCat('Hollywood', this)">Hollywood</div>
+               <div class="cat-chip cat-south" onclick="filterCat('South Hindi', this)" data-hi="साउथ" data-en="South">South Hindi</div>
+               <div class="cat-chip cat-action" onclick="filterCat('Action', this)">Action</div>
+               <div class="cat-chip cat-comedy" onclick="filterCat('Comedy', this)">Comedy</div>
+               <div class="cat-chip cat-horror" onclick="filterCat('Horror', this)">Horror</div>
+               <div class="cat-chip cat-scifi" onclick="filterCat('Sci fi', this)">Sci-Fi</div>
+               <div class="cat-chip cat-webseries" onclick="filterCat('Webseries', this)" data-hi="वेब सीरीज" data-en="Web Series">Web Series</div>
+               <div class="cat-chip cat-gujarati" onclick="filterCat('Gujarati', this)">Gujarati</div>
+               <div class="cat-chip cat-tamil" onclick="filterCat('Tamil', this)">Tamil</div>
+               <div class="cat-chip cat-telugu" onclick="filterCat('Telugu', this)">Telugu</div>
+               <div class="cat-chip cat-marathi" onclick="filterCat('Marathi', this)">Marathi</div>
+               <div class="cat-chip cat-netflix" onclick="filterCat('Netflix', this)">Netflix</div>
+               <div class="cat-chip cat-prime" onclick="filterCat('Amazon Prime', this)">Prime</div>
+               <div class="cat-chip cat-apple" onclick="filterCat('Apple tv', this)">Apple TV</div>
+               <div class="cat-chip cat-hotstar" onclick="filterCat('Disney Hotstar', this)">Hotstar</div>
+               <div class="cat-chip cat-sony" onclick="filterCat('Sony live', this)">SonyLiv</div>
+               <div class="cat-chip cat-jio" onclick="filterCat('Jio Cinema', this)">JioCinema</div>
+               <div class="cat-chip cat-zee5" onclick="filterCat('Zee5', this)">Zee5</div>
+               <div class="cat-chip cat-animation" onclick="filterCat('Animation Movie', this)" data-hi="एनीमेशन" data-en="Animation">Animation</div>
+               <div class="cat-chip cat-cartoon" onclick="filterCat('Cartoon', this)">Cartoon</div>
+           </div>
+           
+           <div class="flex gap-2 mb-3 mt-3">
+               <select id="yearFilter" onchange="applyFilters()" class="filter-dropdown">
+                   <option value="all" data-hi="सभी साल" data-en="All Years">All Years</option>
+               </select>
+               <select id="sortFilter" onchange="applyFilters()" class="filter-dropdown">
+                   <option value="newest" data-hi="नवीनतम" data-en="Newest">Newest</option>
+                   <option value="popular" data-hi="लोकप्रिय" data-en="Popular">Popular</option>
+                   <option value="az" data-hi="A-Z" data-en="A-Z">A-Z</option>
+               </select>
+           </div>
+       </div>
+       
+       <div id="trendingSection" class="hidden px-4 mt-6">
+           <h3 class="text-[12px] font-black text-yellow-500 italic mb-3 uppercase tracking-widest">🔥 <span data-hi="ट्रेंडिंग" data-en="Trending Now">Trending Now</span></h3>
+           <div id="trendingGrid" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+       </div>
+       
+       <div id="mainGrid"></div>
+   </div>
+
+   <!-- SEARCH PAGE -->
+   <div id="searchPage" class="page-view pt-24 px-4">
+       <div class="flex items-center gap-4 mb-4">
+           <i class="fa fa-arrow-left text-red-600 text-xl cursor-pointer" onclick="closePage('searchPage')"></i>
+           <input type="text" id="sInp" oninput="doSearch(this.value)" placeholder="Search movies..." class="w-full bg-zinc-800/50 p-4 rounded-2xl outline-none border border-white/5 text-white font-bold text-lg">
+       </div>
+       
+       <div id="searchRecommend" class="search-recommend mb-4">
+           <h4 class="text-xs font-black uppercase mb-3 text-gray-400">🔥 <span data-hi="ट्रेंडिंग खोजें" data-en="Trending Searches">Trending Searches</span></h4>
+           <div class="flex flex-wrap gap-2" id="trendingSearches">
+               <span class="bg-zinc-800 px-3 py-2 rounded-full text-xs cursor-pointer" onclick="quickSearch('Pushpa 2')">Pushpa 2</span>
+               <span class="bg-zinc-800 px-3 py-2 rounded-full text-xs cursor-pointer" onclick="quickSearch('KGF 3')">KGF 3</span>
+               <span class="bg-zinc-800 px-3 py-2 rounded-full text-xs cursor-pointer" onclick="quickSearch('Animal')">Animal</span>
+               <span class="bg-zinc-800 px-3 py-2 rounded-full text-xs cursor-pointer" onclick="quickSearch('Jawan')">Jawan</span>
+               <span class="bg-zinc-800 px-3 py-2 rounded-full text-xs cursor-pointer" onclick="quickSearch('Leo')">Leo</span>
+           </div>
+       </div>
+       
+       <div id="recentSearches" class="mb-4 flex flex-wrap gap-2"></div>
+       <div id="searchGrid"></div>
+   </div>
+
+   <!-- PROFILE PAGE -->
+   <div id="profilePage" class="page-view pt-28 px-6 text-center">
+       <div class="w-24 h-24 bg-red-600 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl font-black text-white" id="userAvatar">U</div>
+       <h2 id="uNameDisplay" class="text-2xl font-black uppercase mb-8">USER_5U</h2>
+       
+       <!-- App Update Check Button -->
+       <div class="mb-6" id="updateCheckContainer">
+           <div id="updateCheckBtn" class="update-check-btn" onclick="checkForUpdate()">
+               <div style="position: relative;">
+                   <div class="update-icon">
+                       <i class="fa fa-rocket"></i>
+                   </div>
+                   <span id="versionBadge" class="version-badge hidden">NEW</span>
+               </div>
+               <div class="update-text">
+                   <h4 data-hi="ऐप अपडेट चेक" data-en="App Update Check">App Update Check</h4>
+                   <p id="updateStatusText" data-hi="नवीनतम संस्करण के लिए जांचें" data-en="Check for latest version">Check for latest version</p>
+               </div>
+               <i class="fa fa-chevron-right update-arrow"></i>
+           </div>
+       </div>
+       
+       <div class="grid grid-cols-2 gap-3 mb-6">
+           <a href="https://t.me/movies5u" target="_blank" class="social-btn btn-tg">
+               <i class="fa-brands fa-telegram text-xl"></i>
+               <span>Join Telegram</span>
+           </a>
+           <a href="https://instagram.com/movies5u" target="_blank" class="social-btn btn-ig">
+               <i class="fa-brands fa-instagram text-xl"></i>
+               <span>Join Instagram</span>
+           </a>
+       </div>
+       
+       <div class="space-y-3 pb-24">
+           <button onclick="showWatchHistory()" class="w-full bg-zinc-900 border border-white/5 p-4 rounded-2xl text-[11px] font-black uppercase text-left flex justify-between items-center">
+               <span data-hi="इतिहास" data-en="History">📺 History</span>
+               <i class="fa fa-chevron-right text-gray-500"></i>
+           </button>
+           <div class="grid grid-cols-2 gap-2">
+               <a id="howProfile" href="#" target="_blank" class="bg-blue-600 p-4 rounded-2xl text-[10px] font-black uppercase text-white flex items-center justify-center">How to Watch?</a>
+               <a id="appDown" href="#" target="_blank" class="bg-zinc-800 p-4 rounded-2xl text-[10px] font-black uppercase text-white flex items-center justify-center">Download App</a>
+           </div>
+           <button onclick="document.getElementById('reqModal').style.display='flex'" class="w-full bg-zinc-900 border border-white/5 p-4 rounded-2xl text-[10px] font-black uppercase text-white">Request Movie</button>
+       </div>
+   </div>
+
+   <div id="historyPage" class="page-view pt-24 px-4">
+       <div class="flex items-center gap-4 mb-6">
+           <i class="fa fa-arrow-left text-red-600 text-xl cursor-pointer" onclick="closePage('historyPage')"></i>
+           <h2 class="text-xl font-black uppercase" data-hi="इतिहास" data-en="History">History</h2>
+       </div>
+       <div id="historyGrid" class="grid grid-cols-3 gap-3"></div>
+   </div>
+
+   <!-- MOVIE DETAILS -->
+   <div id="streamM" class="page-view no-scrollbar">
+       <div class="relative pb-32">
+           <div class="absolute top-5 left-5 right-5 z-[60] flex justify-between">
+               <button onclick="closePage('streamM')" class="w-10 h-10 bg-black/60 rounded-full text-white flex items-center justify-center backdrop-blur-md"><i class="fa fa-arrow-left"></i></button>
+               <button onclick="shareMovie()" class="w-10 h-10 bg-black/60 rounded-full text-white flex items-center justify-center backdrop-blur-md"><i class="fa fa-share-nodes"></i></button>
+           </div>
+
+           <div id="trailerBox" class="w-full aspect-video hidden"><iframe id="ytFrame" class="w-full h-full" allowfullscreen></iframe></div>
+           <div id="mPostBox" class="relative h-[55vh]">
+               <img id="mPost" class="w-full h-full object-cover">
+               <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
+               <button onclick="toggleWatchlist()" id="detailHeart" class="heart-btn" style="position: absolute; top: 20px; right: 20px; width: 45px; height: 45px; font-size: 20px;">
+                   <i class="fa fa-heart"></i>
+               </button>
+           </div>
+
+           <div class="px-6 -mt-20 relative z-10">
+               <h1 id="mTitle" class="text-5xl font-black uppercase leading-tight text-white drop-shadow-2xl tracking-tighter mb-4" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.8);">Movie Title</h1>
+               
+               <div class="flex items-center gap-2 mt-4 text-yellow-500 text-lg">
+                   <i class="fa fa-star"></i><span id="avgRating" class="text-white font-bold text-lg">4.5</span>
+               </div>
+
+               <div class="flex flex-wrap items-center gap-3 mt-4 text-sm">
+                   <span id="mYearLabel" class="text-red-600 font-black uppercase bg-red-600/10 px-4 py-2 rounded-md text-xs">2024</span>
+                   <span id="mQualLabel" class="bg-white text-black px-4 py-2 rounded-md font-black uppercase text-xs">4K</span>
+                   <span id="mAudioLabel" class="bg-zinc-800 text-gray-400 px-4 py-2 rounded-md font-black uppercase text-xs">Hindi</span>
+               </div>
+
+               <div class="mt-8">
+                   <h3 class="text-[12px] font-black text-gray-500 uppercase tracking-widest mb-4" data-hi="क्वालिटी चुनें" data-en="Select Quality">Select Quality</h3>
+                   <div id="movieBox" class="grid grid-cols-2 gap-3"></div>
+                   <div id="seriesBox" class="hidden space-y-4 mt-4"></div>
+               </div>
+           </div>
+       </div>
+   </div>
+
+   <div id="updateBox">
+       <div class="bg-zinc-900 p-8 rounded-[40px] w-full max-w-xs text-center border border-white/10 text-white">
+           <h2 class="text-white font-black text-xl uppercase mb-2">New Update!</h2>
+           <p class="text-gray-500 text-[10px] mb-6">Update for new movies.</p>
+           <a id="updateUrl" href="#" target="_blank" class="block w-full bg-red-600 py-4 rounded-2xl font-black uppercase text-sm">Update Now</a>
+       </div>
+   </div>
+
+   <div id="reqModal" onclick="if(event.target === this) this.style.display='none'">
+       <div class="bg-zinc-900 p-8 rounded-[40px] w-full max-w-sm border border-white/10 text-white">
+           <h3 class="font-black text-center mb-6 uppercase italic text-xl">Request Movie</h3>
+           <input id="rName" placeholder="Movie Name..." class="w-full bg-black p-4 rounded-2xl border border-white/10 mb-6 outline-none text-lg text-white">
+           <button onclick="sendReq()" class="w-full bg-red-600 p-4 rounded-2xl font-black uppercase text-lg">Send Request</button>
+       </div>
+   </div>
+
+   <div class="bottom-nav">
+       <div onclick="goHome()" class="nav-item active" id="nav-home"><i class="fa fa-house-chimney text-xl"></i><span data-hi="होम" data-en="Home">Home</span></div>
+       <div onclick="openPage('searchPage')" class="nav-item" id="nav-search"><i class="fa fa-magnifying-glass text-xl"></i><span data-hi="खोजें" data-en="Search">Search</span></div>
+       <div onclick="refreshApp()" class="nav-item"><i class="fa fa-rotate-right text-xl" id="refIcon"></i><span data-hi="रिफ्रेश" data-en="Refresh">Refresh</span></div>
+       <div onclick="openPage('profilePage')" class="nav-item" id="nav-profile"><i class="fa fa-circle-user text-xl"></i><span data-hi="प्रोफाइल" data-en="Profile">Profile</span></div>
+   </div>
+
+   <script type="module">
+       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+       import { getFirestore, collection, onSnapshot, query, orderBy, doc, getDoc, setDoc, addDoc, limit, increment, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+       const firebaseConfig = { apiKey: "AIzaSyAWTbD-FW3YPEmhf4Ga4Jwd3qNw5x7s2_Q", projectId: "movies5uapp" };
+       const app = initializeApp(firebaseConfig);
+       const db = getFirestore(app);
+
+       let master = [];
+       let currentMovie = null;
+       let userId = localStorage.getItem('m5u_uid');
+       let currentLang = localStorage.getItem('m5u_lang') || 'en';
+       let userWatchlist = [];
+       let currentPage = 'home';
+       let currentCategory = 'All';
+       let playerjetLink = "https://play.google.com/store/apps/details?id=com.rs.playerjet";
+       let appVersion = 1; // Current app version
+       let latestVersion = 1; // Will be fetched from Firebase
+       
+       // Initialize User
+       async function initUser() {
+           if (!userId) {
+               try {
+                   const counterRef = doc(db, "system", "user_counter");
+                   const counterSnap = await getDoc(counterRef);
+                   let nextId = 1;
+                   if (counterSnap.exists()) {
+                       nextId = (counterSnap.data().count || 0) + 1;
+                   }
+                   userId = 'U' + String(nextId).padStart(5, '0');
+                   localStorage.setItem('m5u_uid', userId);
+                   await setDoc(counterRef, { count: nextId }, { merge: true });
+               } catch (e) {
+                   console.error("User init error:", e);
+                   userId = 'U' + Math.floor(Math.random() * 99999);
+                   localStorage.setItem('m5u_uid', userId);
+               }
+           }
+           
+           document.getElementById('uNameDisplay').innerText = "USER_" + userId.slice(-5);
+           document.getElementById('userAvatar').innerText = userId.slice(-1);
+           
+           const userRef = doc(db, "users", userId);
+           const userSnap = await getDoc(userRef);
+           if(userSnap.exists() && userSnap.data().status === 'blocked') {
+               document.getElementById('blockScreen').style.display = 'flex';
+               return;
+           }
+           
+           if(!userSnap.exists()) {
+               await setDoc(userRef, { 
+                   status: 'active', 
+                   joinDate: new Date().toLocaleDateString(),
+                   watchlist: [],
+                   history: []
+               });
+           } else {
+               userWatchlist = userSnap.data().watchlist || [];
+           }
+       }
+
+       // Language
+       window.setLanguage = (lang) => {
+           currentLang = lang;
+           localStorage.setItem('m5u_lang', lang);
+           document.getElementById('langModal').style.display = 'none';
+           location.reload();
+       };
+       
+       function updateLanguage() {
+           document.querySelectorAll('[data-hi][data-en]').forEach(el => {
+               if(el.getAttribute('data-' + currentLang)) {
+                   el.innerText = el.getAttribute('data-' + currentLang);
+               }
+           });
+           document.getElementById('langText').innerText = currentLang.toUpperCase();
+       }
+       
+       window.toggleTheme = () => {
+           document.body.classList.toggle('light-mode');
+           localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+       };
+       
+       if(localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
+       updateLanguage();
+
+       // Helper function to parse audio languages
+       function parseAudioLanguages(audioData) {
+           if (!audioData) return ['Hindi'];
+           
+           // If it's already an array
+           if (Array.isArray(audioData)) {
+               return audioData.length > 0 ? audioData : ['Hindi'];
+           }
+           
+           // If it's a string, split by comma or return as single item
+           if (typeof audioData === 'string') {
+               // Check if it contains commas
+               if (audioData.includes(',')) {
+                   return audioData.split(',').map(lang => lang.trim()).filter(lang => lang.length > 0);
+               }
+               return [audioData];
+           }
+           
+           return ['Hindi'];
+       }
+
+       // Load Movies
+       function loadMovies() {
+           const q = query(collection(db, "movies_pro"), orderBy("time", "desc"));
+           onSnapshot(q, (snap) => {
+               master = snap.docs.map(d => ({id: d.id, ...d.data()}));
+               
+               const years = [...new Set(master.map(m => m.year).filter(y => y))].sort((a,b) => b-a);
+               const yearSelect = document.getElementById('yearFilter');
+               years.forEach(year => {
+                   if(!yearSelect.querySelector(`option[value="${year}"]`)) {
+                       const option = document.createElement('option');
+                       option.value = year;
+                       option.textContent = year;
+                       yearSelect.appendChild(option);
+                   }
+               });
+               
+               renderGrid(master, 'mainGrid');
+               renderHero();
+               renderTrending();
+               loadContinueWatching();
+               document.getElementById('splash').style.display = 'none';
+           }, (error) => {
+               console.error("Error loading movies:", error);
+               document.getElementById('splash').style.display = 'none';
+           });
+       }
+
+       function renderGrid(data, gridId) {
+           const grid = document.getElementById(gridId);
+           if(!grid) return;
+           
+           if(data.length === 0) {
+               grid.innerHTML = '<p class="text-center text-gray-500 col-span-3 py-8">No movies found</p>';
+               return;
+           }
+           
+           grid.innerHTML = data.map(m => {
+               // Parse audio languages properly
+               const audioLangs = parseAudioLanguages(m.audioLang);
+               const primaryLang = audioLangs[0];
+               const otherLangs = audioLangs.slice(1);
+               
+               // Create audio tags HTML
+               let audioTagsHtml = '';
+               audioLangs.forEach((lang, idx) => {
+                   const isPrimary = idx === 0;
+                   audioTagsHtml += `<span class="audio-tag ${isPrimary ? 'primary' : ''}">${lang}</span>`;
+               });
+               
+               return `
+               <div class="movie-card" onclick="handleMovieClick(this, '${m.id}')">
+                   <div class="poster-box">
+                       <div class="a-badge">${primaryLang.slice(0,3)}</div>
+                       <div class="q-badge">${m.qualityTag || 'HD'}</div>
+                       ${m.isVIP ? '<div class="vip-badge">👑 VIP</div>' : ''}
+                       <img src="${m.poster}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='https://via.placeholder.com/300x450?text=No+Image'">
+                       <div class="heart-btn ${userWatchlist.includes(m.id) ? 'active' : ''}" onclick="event.stopPropagation(); toggleWatchlistItem('${m.id}')">
+                           <i class="fa fa-heart text-white text-xs"></i>
+                       </div>
+                   </div>
+                   <div class="p-2">
+                       <h4 class="text-[10px] font-black uppercase truncate">${m.title}</h4>
+                       <p class="text-[9px] font-black text-red-600 uppercase mb-1">${m.year || '2024'}</p>
+                       <div class="audio-languages">
+                           ${audioTagsHtml}
+                       </div>
+                   </div>
+               </div>`;
+           }).join('');
+       }
+
+       // Handle movie click with animation
+       window.handleMovieClick = (card, movieId) => {
+           const posterBox = card.querySelector('.poster-box');
+           
+           // Add click animation class
+           posterBox.classList.add('clicked');
+           
+           // Remove animation class after animation completes
+           setTimeout(() => {
+               posterBox.classList.remove('clicked');
+           }, 600);
+           
+           // Open movie details
+           setTimeout(() => {
+               openDetails(movieId);
+           }, 200);
+       };
+
+       async function loadContinueWatching() {
+           const userRef = doc(db, "users", userId);
+           const userSnap = await getDoc(userRef);
+           if(userSnap.exists()) {
+               const history = userSnap.data().history || [];
+               const continueList = history.filter(h => h.progress < 90).slice(0, 10);
+               if(continueList.length > 0) {
+                   document.getElementById('continueSection').classList.remove('hidden');
+                   document.getElementById('continueGrid').innerHTML = continueList.map(h => {
+                       const movie = master.find(m => m.id === h.movieId);
+                       if(!movie) return '';
+                       return `
+                       <div class="relative flex-shrink-0" style="width: 160px;" onclick="openDetails('${movie.id}')">
+                           <img src="${movie.poster}" class="w-full h-48 object-cover rounded-xl">
+                           <div class="absolute bottom-0 left-0 right-0 h-1 bg-gray-700">
+                               <div class="h-full bg-red-600" style="width: ${h.progress || 30}%"></div>
+                           </div>
+                           <div class="absolute bottom-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-white">
+                               ${h.progress || 30}%
+                           </div>
+                       </div>`;
+                   }).join('');
+               }
+           }
+       }
+
+       window.toggleWatchlistItem = async (movieId) => {
+           const userRef = doc(db, "users", userId);
+           if(userWatchlist.includes(movieId)) {
+               await updateDoc(userRef, { watchlist: arrayRemove(movieId) });
+               userWatchlist = userWatchlist.filter(id => id !== movieId);
+           } else {
+               await updateDoc(userRef, { watchlist: arrayUnion(movieId) });
+               userWatchlist.push(movieId);
+           }
+           renderGrid(master, 'mainGrid');
+       };
+
+       window.toggleWatchlist = async () => {
+           if(!currentMovie) return;
+           await toggleWatchlistItem(currentMovie.id);
+           document.getElementById('detailHeart').classList.toggle('active');
+       };
+
+       window.openDetails = async (id) => {
+           const m = master.find(x => x.id === id);
+           if (!m) return;
+           currentMovie = m;
+           
+           // Parse audio languages for detail page too
+           const audioLangs = parseAudioLanguages(m.audioLang);
+           const primaryLang = audioLangs[0];
+           
+           document.getElementById('mTitle').innerText = m.title;
+           document.getElementById('mPost').src = m.poster;
+           document.getElementById('mYearLabel').innerText = m.year || '2024';
+           document.getElementById('mQualLabel').innerText = m.qualityTag || '4K';
+           document.getElementById('mAudioLabel').innerText = primaryLang;
+           document.getElementById('detailHeart').classList.toggle('active', userWatchlist.includes(id));
+           document.getElementById('avgRating').innerText = m.rating || '4.5';
+           
+           if(m.trailer) {
+               document.getElementById('trailerBox').classList.remove('hidden');
+               document.getElementById('mPostBox').classList.add('hidden');
+               document.getElementById('ytFrame').src = `https://www.youtube.com/embed/${m.trailer.split('/').pop()}?autoplay=1&mute=1`;
+           } else { 
+               document.getElementById('trailerBox').classList.add('hidden');
+               document.getElementById('mPostBox').classList.remove('hidden');
+           }
+
+           const mb = document.getElementById('movieBox'); 
+           const sb = document.getElementById('seriesBox');
+           mb.innerHTML = ""; 
+           sb.innerHTML = "";
+           
+           if(m.type === "Movie" && m.links) {
+               sb.classList.add('hidden'); 
+               mb.classList.remove('hidden');
+               
+               const qualities = [
+                   { key: 'q480', label: '480p', class: 'q-480' },
+                   { key: 'q720hevc', label: '720p HEVC', class: 'q-720h' },
+                   { key: 'q720', label: '720p', class: 'q-720' },
+                   { key: 'q1080hevc', label: '1080p HEVC', class: 'q-1080h' },
+                   { key: 'q1080', label: '1080p', class: 'q-1080' },
+                   { key: 'q4k', label: '4K', class: 'q-4k' }
+               ];
+               
+               qualities.forEach(q => {
+                   if(m.links[q.key]) {
+                       mb.innerHTML += `<button onclick="playVideo('${m.links[q.key]}', '${m.title}')" class="play-btn ${q.class}">${q.label}</button>`;
+                   }
+               });
+           } 
+           else if(m.episodes && m.episodes.length > 0) {
+               mb.classList.add('hidden'); 
+               sb.classList.remove('hidden');
+               
+               sb.innerHTML = m.episodes.map((ep, idx) => {
+                   const qualities = [
+                       { keys: ['l4', 'q480', 'link480'], label: '480p', class: 'q-480' },
+                       { keys: ['l7hevc', 'q720hevc', 'link720hevc'], label: '720p HEVC', class: 'q-720h' },
+                       { keys: ['l7', 'q720', 'link720'], label: '720p', class: 'q-720' },
+                       { keys: ['l1hevc', 'q1080hevc', 'link1080hevc'], label: '1080p HEVC', class: 'q-1080h' },
+                       { keys: ['l1', 'q1080', 'link1080'], label: '1080p', class: 'q-1080' },
+                       { keys: ['l4k', 'q4k', 'link4k'], label: '4K', class: 'q-4k' }
+                   ];
+                   
+                   let buttons = '';
+                   qualities.forEach(q => {
+                       const link = q.keys.map(k => ep[k]).find(l => l && l.trim() !== '');
+                       if(link) {
+                           buttons += `<button onclick="playVideo('${link}', '${ep.name || 'Episode ' + (idx+1)}')" class="play-btn ${q.class}" style="padding: 12px; font-size: 11px;">${q.label}</button>`;
+                       }
+                   });
+                   
+                   return `
+                   <div class="ep-card">
+                       <div class="flex justify-between items-center mb-3">
+                           <span class="text-[14px] font-bold uppercase text-white">${ep.name || 'Episode ' + (idx+1)}</span>
+                           <span class="text-[10px] text-gray-500 bg-zinc-800 px-2 py-1 rounded">${m.qualityTag || 'HD'}</span>
+                       </div>
+                       <div class="grid grid-cols-2 gap-2">${buttons}</div>
+                   </div>`;
+               }).join('');
+           }
+           
+           showPage('streamM');
+           
+           const userRef = doc(db, "users", userId);
+           await updateDoc(userRef, { 
+               history: arrayUnion({ movieId: id, timestamp: Date.now(), progress: 0 }) 
+           });
+           
+           await updateDoc(doc(db, "movies_pro", id), { views: increment(1) });
+       };
+
+       window.playVideo = (url, title) => {
+           window.open(url, '_blank');
+       };
+
+       // FIXED: Proper page navigation without refresh
+       window.showPage = (id) => {
+           document.querySelectorAll('.page-view').forEach(p => {
+               p.style.display = 'none';
+               p.classList.remove('active');
+           });
+           const page = document.getElementById(id);
+           if(page) {
+               page.style.display = 'block';
+               page.classList.add('active');
+               currentPage = id;
+           }
+       };
+
+       // FIXED: Close page and go back to previous
+       window.closePage = (id) => {
+           document.getElementById(id).style.display = 'none';
+           document.getElementById(id).classList.remove('active');
+           
+           // Determine which page to show based on context
+           if(id === 'streamM' || id === 'searchPage') {
+               // Go back to home
+               document.querySelectorAll('.page-view').forEach(p => {
+                   p.style.display = 'none';
+                   p.classList.remove('active');
+               });
+               currentPage = 'home';
+           } else if(id === 'historyPage') {
+               showPage('profilePage');
+               currentPage = 'profilePage';
+           }
+           
+           // Reset nav active state
+           document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+           if(currentPage === 'home' || currentPage === 'streamM' || currentPage === 'searchPage') {
+               document.getElementById('nav-home').classList.add('active');
+           } else if(currentPage === 'profilePage') {
+               document.getElementById('nav-profile').classList.add('active');
+           }
+       };
+
+       window.goHome = () => {
+           document.querySelectorAll('.page-view').forEach(p => {
+               p.style.display = 'none';
+               p.classList.remove('active');
+           });
+           document.getElementById('ytFrame').src = "";
+           document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+           document.getElementById('nav-home').classList.add('active');
+           currentPage = 'home';
+       };
+
+       window.openPage = (id) => {
+           showPage(id);
+           document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+           if(id === 'searchPage') document.getElementById('nav-search').classList.add('active');
+           if(id === 'profilePage') document.getElementById('nav-profile').classList.add('active');
+       };
+
+       window.quickSearch = (term) => {
+           document.getElementById('sInp').value = term;
+           doSearch(term);
+       };
+       
+       window.doSearch = (v) => {
+           const grid = document.getElementById('searchGrid');
+           const recommend = document.getElementById('searchRecommend');
+           
+           if(!v.trim()){ 
+               grid.innerHTML = ""; 
+               recommend.style.display = 'block';
+               return; 
+           }
+           
+           recommend.style.display = 'none';
+           const filtered = master.filter(m => m.title.toLowerCase().includes(v.toLowerCase()));
+           renderGrid(filtered, 'searchGrid');
+       };
+
+       // New Category Filter Function
+       window.filterByCategory = (category, btn) => {
+           // Remove active from all category buttons
+           document.querySelectorAll('.category-icon-btn').forEach(x => x.classList.remove('active'));
+           btn.classList.add('active');
+           
+           currentCategory = category;
+           
+           // Filter movies
+           if(category === 'All') {
+               renderGrid(master, 'mainGrid');
+           } else {
+               const filtered = master.filter(m => m.category === category);
+               renderGrid(filtered, 'mainGrid');
+           }
+           
+           // Scroll to movies grid
+           document.getElementById('mainGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+       };
+
+       window.filterCat = (c, b) => {
+           document.querySelectorAll('.cat-chip').forEach(x => x.classList.remove('active'));
+           b.classList.add('active');
+           if(c === 'All') renderGrid(master, 'mainGrid');
+           else renderGrid(master.filter(m => m.category === c), 'mainGrid');
+       };
+
+       window.filterByPlatform = (platform) => {
+           // Scroll to categories and select the appropriate one
+           const catMap = {
+               'Netflix': 'cat-netflix',
+               'Amazon Prime': 'cat-prime',
+               'Jio Cinema': 'cat-jio',
+               'Disney Hotstar': 'cat-hotstar'
+           };
+           
+           const catClass = catMap[platform];
+           if(catClass) {
+               const chip = document.querySelector(`.${catClass}`);
+               if(chip) {
+                   chip.click();
+                   // Scroll to main grid
+                   document.getElementById('mainGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+               }
+           }
+       };
+
+       window.applyFilters = () => {
+           const year = document.getElementById('yearFilter').value;
+           const sort = document.getElementById('sortFilter').value;
+           
+           let filtered = [...master];
+           if(year !== 'all') filtered = filtered.filter(m => m.year == year);
+           
+           if(sort === 'newest') filtered.sort((a,b) => b.time - a.time);
+           else if(sort === 'popular') filtered.sort((a,b) => (b.views || 0) - (a.views || 0));
+           else if(sort === 'az') filtered.sort((a,b) => a.title.localeCompare(b.title));
+           
+           renderGrid(filtered, 'mainGrid');
+       };
+
+       window.shareMovie = () => {
+           if(!currentMovie) return;
+           const text = `Watch ${currentMovie.title} on Movies 5U!`;
+           if(navigator.share) {
+               navigator.share({ title: currentMovie.title, text, url: window.location.href });
+           } else {
+               alert("Link copied: " + window.location.href);
+           }
+       };
+
+       window.showWatchHistory = () => {
+           showPage('historyPage');
+       };
+
+       window.refreshApp = () => { 
+           document.getElementById('refIcon').classList.add('rotate-anim'); 
+           setTimeout(() => location.reload(), 600); 
+       };
+       
+       window.sendReq = async () => {
+           const n = document.getElementById('rName').value; 
+           if(!n) return;
+           await addDoc(collection(db, "movie_requests"), { 
+               movie_name: n, 
+               time: Date.now(), 
+               user_id: userId 
+           });
+           alert(currentLang === 'hi' ? "रिक्वेस्ट भेज दी गई!" : "Request Sent!"); 
+           document.getElementById('reqModal').style.display = 'none';
+           document.getElementById('rName').value = '';
+       };
+
+       // Playerjet Download Function
+       window.downloadPlayerjet = () => {
+           window.open(playerjetLink, '_blank');
+       };
+
+       // App Update Check Function
+       window.checkForUpdate = async () => {
+           const btn = document.getElementById('updateCheckBtn');
+           const statusText = document.getElementById('updateStatusText');
+           const badge = document.getElementById('versionBadge');
+           
+           // Show checking status
+           statusText.innerText = currentLang === 'hi' ? "जांच हो रही है..." : "Checking...";
+           btn.style.opacity = "0.7";
+           
+           try {
+               // Fetch latest version from Firebase
+               const versionRef = doc(db, "system", "app_version");
+               const versionSnap = await getDoc(versionRef);
+               
+               if(versionSnap.exists()) {
+                   latestVersion = versionSnap.data().version || 1;
+                   const updateUrl = versionSnap.data().updateUrl || "#";
+                   const forceUpdate = versionSnap.data().forceUpdate || false;
+                   
+                   if(latestVersion > appVersion) {
+                       // Update available
+                       btn.classList.add('has-update');
+                       badge.classList.remove('hidden');
+                       statusText.innerText = currentLang === 'hi' ? "नया अपडेट उपलब्ध!" : "New Update Available!";
+                       
+                       // Open update link after short delay
+                       setTimeout(() => {
+                           if(updateUrl !== "#") {
+                               window.open(updateUrl, '_blank');
+                           } else {
+                               alert(currentLang === 'hi' ? "अपडेट लिंक जल्द ही उपलब्ध होगा" : "Update link will be available soon");
+                           }
+                       }, 500);
+                   } else {
+                       // No update
+                       btn.classList.remove('has-update');
+                       badge.classList.add('hidden');
+                       statusText.innerText = currentLang === 'hi' ? "आपका ऐप अपडेट है ✓" : "Your app is up to date ✓";
+                   }
+               } else {
+                   statusText.innerText = currentLang === 'hi' ? "जांच में त्रुटि" : "Check failed";
+               }
+           } catch (error) {
+               console.error("Update check error:", error);
+               statusText.innerText = currentLang === 'hi' ? "पुनः प्रयास करें" : "Try again";
+           }
+           
+           btn.style.opacity = "1";
+       };
+
+       // Check update status on load
+       async function checkUpdateStatus() {
+           try {
+               const versionRef = doc(db, "system", "app_version");
+               const versionSnap = await getDoc(versionRef);
+               
+               if(versionSnap.exists()) {
+                   latestVersion = versionSnap.data().version || 1;
+                   const btn = document.getElementById('updateCheckBtn');
+                   const badge = document.getElementById('versionBadge');
+                   const statusText = document.getElementById('updateStatusText');
+                   
+                   if(latestVersion > appVersion) {
+                       // Show blinking update button
+                       btn.classList.add('has-update');
+                       badge.classList.remove('hidden');
+                       statusText.innerText = currentLang === 'hi' ? "अपडेट उपलब्ध!" : "Update Available!";
+                   }
+               }
+           } catch (error) {
+               console.error("Initial update check error:", error);
+           }
+       }
+
+       function renderHero() {
+           const items = master.filter(m => m.slider).slice(0, 5);
+           if(!items.length) return;
+           document.getElementById('heroBox').innerHTML = items.map((m, i) => `
+               <div class="absolute inset-0 transition-opacity duration-1000 ${i===0?'opacity-100':'opacity-0'}" id="s-${i}" onclick="openDetails('${m.id}')">
+                   <img src="${m.poster}" class="w-full h-full object-cover">
+                   <div class="absolute inset-0 bg-gradient-to-t from-black flex flex-col justify-end p-8">
+                       <h2 class="text-white font-black uppercase text-3xl tracking-tighter leading-tight mb-4 drop-shadow-lg">${m.title}</h2>
+                       <button class="w-fit bg-red-600 text-white font-black px-8 py-3 rounded-full text-xs uppercase shadow-lg">Watch Now</button>
+                   </div>
+               </div>`).join('');
+           let c = 0; 
+           setInterval(() => {
+               const s = document.getElementById(`s-${c}`); 
+               if(!s) return;
+               s.classList.replace('opacity-100', 'opacity-0');
+               c = (c + 1) % items.length;
+               document.getElementById(`s-${c}`).classList.replace('opacity-0', 'opacity-100');
+           }, 5000);
+       }
+
+       function renderTrending() {
+           const t = master.filter(m => m.trending);
+           if(t.length) {
+               document.getElementById('trendingSection').classList.remove('hidden');
+               document.getElementById('trendingGrid').innerHTML = t.map(m => `
+                   <img src="${m.poster}" class="w-28 h-40 object-cover rounded-2xl flex-shrink-0 cursor-pointer" onclick="openDetails('${m.id}')">
+               `).join('');
+           }
+       }
+
+       // Initialize
+       initUser().then(() => {
+           loadMovies();
+           checkUpdateStatus(); // Check for updates on load
+       });
+
+       // Social Links
+       onSnapshot(doc(db, "system", "social_links"), s => {
+           if(s.exists()){
+               const d = s.data();
+               document.getElementById('howHome').href = d.howToWatch || "#";
+               document.getElementById('howProfile').href = d.howToWatch || "#";
+               document.getElementById('blockContact').href = d.telegram || "#";
+               document.getElementById('appDown').href = d.apkLink || "#";
+           }
+       });
+
+       // FIXED: Handle back button properly
+       window.onpopstate = function(event) {
+           if(currentPage !== 'home') {
+               closePage(currentPage);
+               history.pushState(null, null, window.location.pathname);
+           }
+       };
+
+       // Push initial state
+       history.pushState(null, null, window.location.pathname);
+   </script>
+</body>
+</html>
